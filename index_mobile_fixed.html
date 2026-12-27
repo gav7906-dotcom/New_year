@@ -1,0 +1,865 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ёлка желаний</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #10192a;
+  color: white;
+  font-family: Georgia, serif;
+}
+
+#stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: #10192a;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 1.8s ease, visibility 1.8s;
+}
+
+.scene.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.scene-image {
+  position: absolute;
+  width: 104%;
+  height: 104%;
+  left: -2%;
+  top: -2%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Снег */
+
+#snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  overflow: hidden;
+}
+
+.flake {
+  position: absolute;
+  top: -20px;
+  background: white;
+  border-radius: 50%;
+  opacity: 0.65;
+  animation: snowfall linear infinite;
+}
+
+@keyframes snowfall {
+  to {
+    transform: translate3d(35px, 110vh, 0);
+  }
+}
+
+/* Первый экран */
+
+.intro-content {
+  position: absolute;
+  z-index: 25;
+  bottom: 12%;
+  left: 0;
+  width: 100%;
+  text-align: center;
+}
+
+.intro-title {
+  font-size: clamp(35px, 6vw, 75px);
+  font-style: italic;
+  font-weight: normal;
+  letter-spacing: 3px;
+  color: #fff3dc;
+  text-shadow: 0 0 25px #e9d5a5;
+  margin-bottom: 30px;
+}
+
+.action-button {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(238,216,169,0.8);
+  color: #f8e8c5;
+  padding: 16px 38px;
+  font-family: Georgia, serif;
+  font-size: 17px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: .4s;
+}
+
+.action-button:hover {
+  background: rgba(238,216,169,.2);
+  box-shadow: 0 0 25px #e9c98a55;
+}
+
+/* Экран выбора */
+
+.choice-panel {
+  position: absolute;
+  z-index: 30;
+  bottom: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(620px, 94%);
+  padding: 22px;
+  text-align: center;
+  background: rgba(12,21,32,.78);
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 18px;
+  backdrop-filter: blur(12px);
+  transition: opacity .7s;
+}
+
+.choice-panel h2 {
+  font-size: clamp(23px, 4vw, 34px);
+  font-weight: normal;
+  font-style: italic;
+  margin-bottom: 7px;
+  color: #f5dfb1;
+}
+
+.choice-panel p {
+  font-size: 14px;
+  color: #d7d4ce;
+  margin-bottom: 15px;
+}
+
+.toys {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 10px 0 18px;
+}
+
+.toy {
+  width: 76px;
+  height: 82px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  padding: 7px;
+  transition: .3s;
+}
+
+.toy:hover,
+.toy.selected {
+  border-color: #e9ce93;
+  background: rgba(233,201,138,.16);
+  transform: translateY(-5px);
+}
+
+.toy img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#wish {
+  width: 100%;
+  height: 65px;
+  resize: none;
+  padding: 12px;
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 9px;
+  color: white;
+  outline: none;
+  font-family: Georgia, serif;
+  font-size: 15px;
+}
+
+#wish::placeholder {
+  color: #b7b9bf;
+}
+
+#hangButton {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 13px;
+  border: none;
+  border-radius: 8px;
+  background: #d7b87d;
+  color: #302619;
+  font-family: Georgia, serif;
+  font-size: 15px;
+  cursor: pointer;
+  transition: .3s;
+}
+
+#hangButton:hover {
+  background: #f0d7a4;
+}
+
+#hangButton:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+/* Руки */
+
+#hands {
+  position: absolute;
+  z-index: 12;
+  width: min(42vw, 380px);
+  height: 52%;
+  max-height: 500px;
+  object-fit: contain;
+  object-position: center bottom;
+  left: 50%;
+  bottom: -70%;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Нижний край изображения рук при подъёме останавливается на отметке 756px.
+   На небольших экранах руки не выходят за нижнюю границу экрана. */
+:root {
+  --hands-stop-bottom: clamp(0px, calc(100dvh - 756px), 180px);
+}
+
+#hands.hands-up {
+  animation: handsUp 2s ease forwards;
+}
+
+#hands.hands-down {
+  animation: handsDown 1.8s ease forwards;
+}
+
+@keyframes handsUp {
+  from {
+    bottom: -70%;
+    opacity: 0;
+  }
+  to {
+    bottom: var(--hands-stop-bottom);
+    opacity: 1;
+  }
+}
+
+@keyframes handsDown {
+  from {
+    bottom: var(--hands-stop-bottom);
+    opacity: 1;
+  }
+  to {
+    bottom: -70%;
+    opacity: 0;
+  }
+}
+
+/* Игрушка на ветке */
+
+#hangingToy {
+  position: absolute;
+  z-index: 10;
+  width: 90px;
+  height: 112px;
+  object-fit: contain;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.3);
+  transition: opacity .7s, transform 1.5s cubic-bezier(.2,1.3,.4,1);
+  pointer-events: none;
+}
+
+#hangingToy.visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* Уход и финал */
+
+.departure {
+  position: absolute;
+  inset: 0;
+  background: #10192a;
+  z-index: 40;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.8s;
+}
+
+.departure.show {
+  opacity: 1;
+}
+
+#finalToy {
+  position: absolute;
+  z-index: 10;
+  width: 40px;
+  height: 50px;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 2s;
+}
+
+#finalToy.visible {
+  opacity: 1;
+}
+
+#finalTitle {
+  position: absolute;
+  z-index: 50;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 2s;
+  background: rgba(9,15,28,.15);
+}
+
+#finalTitle img {
+  width: 96%;
+  max-height: 35%;
+  object-fit: contain;
+}
+
+#finalTitle.visible {
+  opacity: 1;
+}
+
+/* Адаптация для телефонов: сохраняем пропорции изображений и
+   не растягиваем предметы. Панели подняты выше от нижнего края. */
+@media (max-width: 600px) {
+  .intro-content {
+    bottom: 16%;
+    padding: 0 16px;
+  }
+
+  .intro-title {
+    font-size: clamp(30px, 8vw, 44px);
+    margin-bottom: 18px;
+    letter-spacing: 1px;
+  }
+
+  .action-button {
+    padding: 13px 24px;
+    font-size: 16px;
+  }
+
+  .choice-panel {
+    bottom: max(6%, calc(env(safe-area-inset-bottom) + 22px));
+    width: min(94%, 560px);
+    max-height: 78dvh;
+    overflow-y: auto;
+    padding: 12px;
+    border-radius: 15px;
+  }
+
+  .choice-panel h2 {
+    font-size: clamp(21px, 5.5vw, 27px);
+    margin-bottom: 5px;
+  }
+
+  .choice-panel p {
+    font-size: 12px;
+    margin-bottom: 9px;
+  }
+
+  .toys {
+    gap: clamp(5px, 1.8vw, 10px);
+    margin: 8px 0 12px;
+  }
+
+  .toy {
+    width: clamp(48px, 13vw, 58px);
+    height: clamp(54px, 15vw, 65px);
+    padding: 5px;
+  }
+
+  #wish {
+    height: 52px;
+    font-size: 14px;
+  }
+
+  #hangButton {
+    margin-top: 9px;
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  /* Руки остаются в естественных пропорциях: высота автоматически
+     рассчитывается по исходному PNG, а не задаётся отдельно. */
+  #hands {
+    width: min(72vw, 340px);
+    height: auto;
+    max-height: 62dvh;
+    object-fit: contain;
+    object-position: center bottom;
+  }
+
+  #hangingToy {
+    width: 62px;
+    height: 78px;
+  }
+
+  #finalToy {
+    width: 28px;
+    height: 35px;
+  }
+}
+
+/* На очень низких экранах панель компактнее, чтобы кнопка не упиралась
+   в самый низ и все элементы оставались доступными. */
+@media (max-width: 600px) and (max-height: 700px) {
+  .choice-panel {
+    bottom: max(4%, calc(env(safe-area-inset-bottom) + 12px));
+    max-height: 74dvh;
+    padding: 9px;
+  }
+
+  .toys {
+    margin: 5px 0 8px;
+  }
+
+  .toy {
+    width: 48px;
+    height: 52px;
+  }
+
+  #wish {
+    height: 44px;
+  }
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="stage">
+
+  <!-- СЦЕНА 1: ДАЛЬНЯЯ ЁЛКА -->
+
+  <section class="scene active" id="intro">
+    <img class="scene-image" src="assets/tree.png" alt="Ёлка">
+    <div class="intro-content">
+      <h1 class="intro-title">Ёлка желаний</h1>
+      <button class="action-button" id="approach">
+        Подойти ближе
+      </button>
+    </div>
+  </section>
+
+
+  <!-- СЦЕНА 2: БЛИЖЕ К ЁЛКЕ -->
+
+  <section class="scene" id="close">
+    <img class="scene-image" src="assets/tree1.png" alt="Ёлка">
+
+    <img id="hangingToy" alt="Игрушка">
+    <img id="hands" src="assets/hands.png" alt="Руки">
+
+    <div class="choice-panel" id="choicePanel">
+
+      <h2>Выбери свою игрушку</h2>
+      <p>Пусть она станет хранителем твоего желания</p>
+
+      <div class="toys">
+        <button class="toy" data-toy="1">
+          <img src="assets/1.png" alt="Игрушка 1">
+        </button>
+        <button class="toy" data-toy="2">
+          <img src="assets/2.png" alt="Игрушка 2">
+        </button>
+        <button class="toy" data-toy="3">
+          <img src="assets/3.png" alt="Игрушка 3">
+        </button>
+        <button class="toy" data-toy="4">
+          <img src="assets/4.png" alt="Игрушка 4">
+        </button>
+        <button class="toy" data-toy="5">
+          <img src="assets/5.png" alt="Игрушка 5">
+        </button>
+      </div>
+
+      <textarea id="wish"
+        placeholder="Загадай своё желание..."></textarea>
+
+      <button id="hangButton">
+        Повесить игрушку ✧
+      </button>
+
+    </div>
+  </section>
+
+
+  <!-- СЦЕНА 3: ДАЛЬНЯЯ СИЯЮЩАЯ ЁЛКА -->
+
+  <section class="scene" id="finalScene">
+    <img class="scene-image" src="assets/tree2.png" alt="Сияющая ёлка">
+    <img id="finalToy" alt="Игрушка на ёлке">
+  </section>
+
+  <!-- Заставка -->
+
+  <div id="finalTitle">
+    <img src="assets/title.png" alt="В этом году твоё желание обязательно сбудется">
+  </div>
+
+  <div class="departure" id="departure"></div>
+
+  <!-- Снег -->
+
+  <div id="snow"></div>
+
+</div>
+
+
+<!-- ЗВУКИ -->
+
+<audio id="music" src="assets/music.mp3" loop preload="auto"></audio>
+<audio id="steps" src="assets/steps.mp3" preload="auto"></audio>
+<audio id="magic" src="assets/magic.mp3" preload="auto"></audio>
+
+
+<script>
+
+// =====================================
+// НАСТРОЙКИ
+// =====================================
+
+// Координаты игрушки на близком плане.
+// Значения указаны в процентах от экрана.
+const CLOSE_POSITION = {
+  x: 43,
+  y: 38
+};
+
+// Координаты игрушки на дальнем плане.
+// Их можно будет подправить под tree2.png.
+const FAR_POSITION = {
+  x: 43,
+  y: 46
+};
+
+const STORAGE_KEY = 'my_personal_christmas_tree';
+
+// =====================================
+// ЭЛЕМЕНТЫ
+// =====================================
+
+const intro = document.getElementById('intro');
+const close = document.getElementById('close');
+const finalScene = document.getElementById('finalScene');
+
+const music = document.getElementById('music');
+const steps = document.getElementById('steps');
+const magic = document.getElementById('magic');
+
+const hands = document.getElementById('hands');
+const hangingToy = document.getElementById('hangingToy');
+const finalToy = document.getElementById('finalToy');
+
+const choicePanel = document.getElementById('choicePanel');
+const hangButton = document.getElementById('hangButton');
+const wish = document.getElementById('wish');
+
+const finalTitle = document.getElementById('finalTitle');
+const departure = document.getElementById('departure');
+
+let selectedToy = null;
+let busy = false;
+
+
+// =====================================
+// ПЛАВНОЕ ПЕРЕКЛЮЧЕНИЕ СЦЕН
+// =====================================
+
+function showScene(scene) {
+  document.querySelectorAll('.scene').forEach(item => {
+    item.classList.remove('active');
+  });
+
+  scene.classList.add('active');
+}
+
+
+// =====================================
+// СНЕГ
+// =====================================
+
+function createSnow() {
+  const snow = document.getElementById('snow');
+
+  for (let i = 0; i < 75; i++) {
+    const flake = document.createElement('div');
+    flake.className = 'flake';
+
+    const size = Math.random() * 3 + 1;
+
+    flake.style.width = size + 'px';
+    flake.style.height = size + 'px';
+    flake.style.left = Math.random() * 100 + '%';
+    flake.style.animationDuration =
+      (Math.random() * 8 + 7) + 's';
+
+    flake.style.animationDelay =
+      (Math.random() * -15) + 's';
+
+    snow.appendChild(flake);
+  }
+}
+
+createSnow();
+
+
+// =====================================
+// ЗВУКИ
+// =====================================
+
+function playSound(audio, restart = true) {
+  if (restart) {
+    audio.currentTime = 0;
+  }
+
+  return audio.play().catch(() => false);
+}
+
+// Пробуем включить фоновую музыку сразу при загрузке сайта.
+// Если браузер запрещает автозапуск со звуком, запускаем её
+// при первом взаимодействии пользователя со страницей.
+async function startBackgroundMusic() {
+  music.volume = 0.35;
+  try {
+    await music.play();
+  } catch {
+    const unlockMusic = () => {
+      music.play().catch(() => {});
+    };
+    document.addEventListener('pointerdown', unlockMusic, { once: true });
+    document.addEventListener('keydown', unlockMusic, { once: true });
+  }
+}
+
+startBackgroundMusic();
+
+function pauseSound(audio) {
+  audio.pause();
+}
+
+
+// =====================================
+// ПРОВЕРКА СОХРАНЕНИЯ
+// =====================================
+
+function getSavedToy() {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveToy(number) {
+  try {
+    localStorage.setItem(STORAGE_KEY, number);
+  } catch {
+    alert('Браузер не смог сохранить украшение.');
+  }
+}
+
+
+// =====================================
+// ЕСЛИ ЧЕЛОВЕК УЖЕ УКРАШАЛ ЁЛКУ
+// =====================================
+/*
+const previousToy = getSavedToy();
+
+if (previousToy && /^[1-5]$/.test(previousToy)) {
+  showScene(finalScene);
+
+  finalToy.src = `assets/${previousToy}.png`;
+  finalToy.style.left = FAR_POSITION.x + '%';
+  finalToy.style.top = FAR_POSITION.y + '%';
+  finalToy.classList.add('visible');
+
+  document.getElementById('finalTitle').style.display = 'none';
+}//
+*/
+
+
+// =====================================
+// ПОДОЙТИ К ЁЛКЕ
+// =====================================
+
+document.getElementById('approach').addEventListener('click', () => {
+
+  // Музыка запускается после действия пользователя.
+  music.volume = 0.35;
+  playSound(music, false);
+
+  // Шаги к ёлке.
+  steps.volume = 0.8;
+  playSound(steps);
+
+  showScene(close);
+});
+
+
+// =====================================
+// ВЫБОР ИГРУШКИ
+// =====================================
+
+document.querySelectorAll('.toy').forEach(button => {
+
+  button.addEventListener('click', () => {
+
+    if (busy) return;
+
+    document.querySelectorAll('.toy').forEach(item => {
+      item.classList.remove('selected');
+    });
+
+    button.classList.add('selected');
+
+    selectedToy = button.dataset.toy;
+
+  });
+
+});
+
+
+// =====================================
+// ВЕШАЕМ ИГРУШКУ
+// =====================================
+
+hangButton.addEventListener('click', async () => {
+
+  if (busy) return;
+
+  if (!selectedToy) {
+    alert('Сначала выбери игрушку.');
+    return;
+  }
+
+  if (!wish.value.trim()) {
+    alert('Сначала загадай желание.');
+    wish.focus();
+    return;
+  }
+
+  busy = true;
+  hangButton.disabled = true;
+
+  // Сохраняем выбранную игрушку.
+  // Сам текст желания не сохраняется.
+  saveToy(selectedToy);
+
+  // Прячем панель выбора.
+  choicePanel.style.opacity = '0';
+
+  setTimeout(() => {
+    choicePanel.style.display = 'none';
+  }, 700);
+
+  // Показываем руки.
+  hands.classList.remove('hands-down');
+  hands.classList.add('hands-up');
+
+  // Игрушка пока находится в руках.
+  hangingToy.src = `assets/${selectedToy}.png`;
+  hangingToy.style.left = CLOSE_POSITION.x + '%';
+  hangingToy.style.top = CLOSE_POSITION.y + '%';
+
+  // Руки поднимаются.
+  await wait(1200);
+
+  // Игрушка появляется на ветке.
+  hangingToy.classList.add('visible');
+
+  await wait(900);
+
+  // Руки уходят вниз.
+  hands.classList.remove('hands-up');
+  hands.classList.add('hands-down');
+
+  await wait(1900);
+
+  // Небольшая пауза перед уходом.
+  await wait(700);
+
+  // Уходим от ёлки.
+  departure.classList.add('show');
+
+  playSound(steps);
+
+  await wait(1600);
+
+  // Меняем план на дальний.
+  showScene(finalScene);
+
+  finalToy.src = `assets/${selectedToy}.png`;
+  finalToy.style.left = FAR_POSITION.x + '%';
+  finalToy.style.top = FAR_POSITION.y + '%';
+
+  finalToy.classList.add('visible');
+
+  // Убираем затемнение.
+  await wait(200);
+
+  departure.classList.remove('show');
+
+  // Волшебное зажигание.
+  playSound(magic);
+
+  // Даём ёлке засиять.
+  await wait(1600);
+
+  // Финальная надпись.
+  finalTitle.classList.add('visible');
+
+  await wait(5000);
+
+  // Надпись исчезает.
+  finalTitle.classList.remove('visible');
+
+  busy = false;
+
+});
+
+
+// =====================================
+// ВСПОМОГАТЕЛЬНАЯ ФУНКЦИЯ
+// =====================================
+
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+</script>
+
+</body>
+</html>
